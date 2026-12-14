@@ -1,33 +1,50 @@
 #!/usr/bin/env python3
-"""The Funniest One-Line Excuse for Being Late entry.
+"""The funniest one-line excuse for being late (silverqueen).
 
-Writes the entry text to ``entry.txt`` inside the chosen output
-directory: the first command-line argument when present, otherwise
-the ``OUTPUT_DIR`` environment variable, falling back to ``/output``.
+The alarm clock has organised. Running this file writes the
+excuse to entry.txt.
 """
 
 import os
 import sys
 from pathlib import Path
 
-ENTRY = "Sorry I'm late — my alarm clock unionized, demanded weekends off, and my snooze button seconded the motion."
-LIMIT = 140
+APOLOGY = "Sorry I'm late"
+EXCUSE = (
+    "my alarm clock unionized, demanded weekends off, "
+    "and my snooze button seconded the motion."
+)
+ENTRY = APOLOGY + " — " + EXCUSE
+MAX_CHARS = 140
 
 
-def check(line: str) -> None:
-    """Enforce the entry gate: non-empty and at most LIMIT characters."""
-    if not line.strip():
-        raise ValueError("entry must not be empty")
-    if len(line) > LIMIT:
-        raise ValueError(f"entry is {len(line)} characters; limit is {LIMIT}")
+def validate(text):
+    """An apology, an excuse, one line, inside the limit."""
+    if not text.startswith("Sorry"):
+        raise ValueError("a late excuse starts with an apology")
+    if len(text) > MAX_CHARS:
+        raise ValueError("entry is too long: %d chars" % len(text))
+    if "\n" in text:
+        raise ValueError("entry must be one line")
+    return text
 
 
-def main() -> int:
-    check(ENTRY)
-    output_dir = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("OUTPUT_DIR", "/output"))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "entry.txt").write_text(ENTRY + "\n", encoding="utf-8")
-    print(ENTRY)
+def output_path(argv):
+    """Pick the output file from argv, OUTPUT_DIR, or /output."""
+    if len(argv) > 1:
+        folder = Path(argv[1])
+    else:
+        folder = Path(os.environ.get("OUTPUT_DIR", "/output"))
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / "entry.txt"
+
+
+def main(argv=None):
+    text = validate(ENTRY)
+    target = output_path(sys.argv if argv is None else argv)
+    target.write_text(text + "\n", encoding="utf-8")
+    target.chmod(0o644)  # graders read the output as another user
+    print(text)
     return 0
 
 
